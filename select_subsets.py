@@ -22,6 +22,11 @@ COLD START (nothing labelled yet, so only label-free scores are possible). Budge
   cover-rgb    the same with RGB region vectors only                           (ablation: is depth needed?)
   kmeans-ctb   kmeans, but among the 3 images nearest each centre take the one with the highest C
                (ablation: C as a tie-break on top of diversity)
+  probcover    ProbCover (Yehuda et al., NeurIPS 2022), the closest published coverage method: on the same
+               ImageNet features as kmeans/typiclust, pick the ball radius delta as the largest one whose
+               balls are still 95% "pure" under k-means pseudo-labels (K = 40, the number of classes), then
+               greedily add the image whose delta-ball covers the most not-yet-covered images.
+               Image-level coverage in RGB feature space, against our region-level coverage with depth.
 
 ROUND 2 (start from the random 5% of the same seed, add 40 images to reach 10%; the round-1 models
 are the baseline runs rand5_rgbd_s<seed> and rand5_rgb_s<seed>, so no extra training is needed):
@@ -49,7 +54,8 @@ import os
 import numpy as np
 
 N_TRAIN = 795
-LABEL_FREE = {"ctop", "kmeans", "cdiv", "typiclust", "kmeans-rgbd", "cover-rgbd", "cover-rgb", "kmeans-ctb"}
+LABEL_FREE = {"ctop", "kmeans", "cdiv", "typiclust", "kmeans-rgbd", "cover-rgbd", "cover-rgb", "kmeans-ctb",
+              "probcover"}
 NEEDS_RGBD_FEATS = {"kmeans-rgbd", "cover-rgbd", "cover-rgb"}
 MODEL_BASED = {"entropy", "coreset", "mcomp", "mcdiv"}
 
@@ -128,6 +134,49 @@ def region_coverage(patches, k, seed, n_protos=256):
     return chosen
 
 
+def probcover_delta(d, labels, alpha=0.95, n_grid=200):
+    """Largest radius delta at which at least `alpha` of the balls B(x, delta) are pure, i.e. every image within
+    delta of x has x's pseudo-label (ProbCover's purity rule). Searched over quantiles of the pairwise distances."""
+    off = d[~np.eye(len(d), dtype=bool)]
+    grid = np.unique(np.quantile(off, np.linspace(0.0, 0.5, n_grid)))
+    other = labels[None, :] != labels[:, None]
+    best = 0.0
+    for delta in grid:
+        impure = ((d <= delta) & other).any(1)
+        if 1.0 - impure.mean() >= alpha:
+            best = float(delta)
+        else:
+            break               # purity only falls as delta grows
+    return best
+
+
+def probcover(x, k, seed, n_classes=40, alpha=0.95):
+    """ProbCover (Yehuda et al., NeurIPS 2022), positions into x. Greedy max coverage of delta-balls: each step adds
+    the image whose ball holds the most still-uncovered images; once everything is covered, the rest is random
+    (as in the paper)."""
+    x = x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-8)
+    d = np.sqrt(np.maximum(2.0 - 2.0 * x @ x.T, 0.0))      # Euclidean distance between unit vectors
+    np.fill_diagonal(d, 0.0)
+    labels, _ = kmeans_labels(x, n_classes, seed)
+    delta = probcover_delta(d, labels, alpha)
+    ball = d <= delta                                       # ball[i, j]: image i's ball covers image j
+    rng = np.random.default_rng(seed)
+    covered, chosen, free = np.zeros(len(x), bool), [], np.ones(len(x), bool)
+    for _ in range(k):
+        deg = (ball & ~covered[None]).sum(1).astype(float)
+        deg[~free] = -1
+        if deg.max() <= 0:                                  # all covered: fill the budget at random
+            rest = np.flatnonzero(free)
+            chosen += rng.choice(rest, k - len(chosen), replace=False).tolist()
+            break
+        top = np.flatnonzero(deg == deg.max())
+        i = int(rng.choice(top))                            # random tie-break among equal degrees
+        chosen.append(i); free[i] = False; covered |= ball[i]
+    print(f"    probcover: delta {delta:.3f}, mean ball size {ball.sum(1).mean():.1f}, "
+          f"{covered.mean() * 100:.0f}% of the pool covered by {k} images")
+    return chosen
+
+
 def kcenter_greedy(feat, labelled, pool, k):
     """Classic coreset selection: repeatedly add the pool image farthest from everything chosen so far."""
     f = feat / (np.linalg.norm(feat, axis=1, keepdims=True) + 1e-8)
@@ -155,6 +204,8 @@ def pick(method, pool, k, seed, lf, ms=None, labelled=()):
         return pool[per_cluster_best(lf["feat"][pool], C[pool], k, seed)].tolist()
     if method == "typiclust":
         return pool[per_cluster_typical(lf["feat"][pool], k, seed)].tolist()
+    if method == "probcover":
+        return pool[probcover(lf["feat"][pool], k, seed)].tolist()
     if method == "kmeans-ctb":
         return pool[per_cluster_central_tiebreak(lf["feat"][pool], C[pool], k, seed)].tolist()
     if method in NEEDS_RGBD_FEATS:

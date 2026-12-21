@@ -16,6 +16,7 @@ RGB-D segmentation**, with the C result kept as a short negative finding.
 | cover-rgbd | greedy coverage of region prototypes (6x8 region vectors, RGB + geometry), sqrt diminishing returns | ours, main candidate |
 | cover-rgb | cover-rgbd without the geometry features | ablation: does depth help selection? |
 | kmeans-ctb | kmeans, C as a tie-break among the 3 images nearest each centre | ablation: does C add anything? |
+| probcover | ProbCover (Yehuda et al., NeurIPS 2022): delta-ball max coverage on ImageNet RGB features, delta = largest radius with 95% ball purity under 40 k-means pseudo-labels | closest published coverage baseline |
 
 Why region coverage: segmentation is scored per class, so a labelled set should contain many kinds of
 objects and surfaces, including rare ones. Image-level k-means follows where images are dense; counting
@@ -30,6 +31,7 @@ present, class entropy of each chosen set.
 | 1 | 15 | cover-rgbd 5% and 10%, kmeans-rgbd 5% and 10%, kmeans 10% | 5 h | done 2026-11-14, see diversity_part1/ |
 | 2 | 18 | random rerun 5% and 10%, typiclust 5% and 10%, cover-rgb 5%, kmeans-ctb 5% | 5.6 h | done 2026-11-14, see diversity_part2/ |
 | 3 | 9 | 25% budget (199 images): random, kmeans, cover-rgbd | 3.5 h | done 2026-12-21, see diversity_part3/ |
+| 4 | 18 | seeds 3-4 for random, kmeans, cover-rgbd at 5% and 10% (12), ProbCover at 5% and 10%, seeds 0-2 (6) | 6 h | next |
 
 Two runs train at a time on the T4 x2, and each takes 36 to 40 minutes that way (not 26: the two runs share the CPUs).
 Parts 1 to 3 total about 15 GPU hours of Kaggle's 30 h weekly quota.

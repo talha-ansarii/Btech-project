@@ -6,6 +6,7 @@ an active-learning round looks like (you keep what you already labelled and add 
 
 Files: splits/random_frac0.05_seed0.json  ->  {"indices": [...], "fraction": 0.05, "seed": 0}
 These files are committed, so everyone trains on exactly the same images.
+Seeds 3-4 (5% and 10% only) were added on 2026-12-21 with main(seeds=(3, 4), fractions=(0.05, 0.10)).
 """
 import json
 import os
