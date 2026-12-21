@@ -29,7 +29,7 @@ present, class entropy of each chosen set.
 |---|---|---|---|---|
 | 1 | 15 | cover-rgbd 5% and 10%, kmeans-rgbd 5% and 10%, kmeans 10% | 5 h | done 2026-11-14, see diversity_part1/ |
 | 2 | 18 | random rerun 5% and 10%, typiclust 5% and 10%, cover-rgb 5%, kmeans-ctb 5% | 5.6 h | done 2026-11-14, see diversity_part2/ |
-| 3 | 9 | 25% budget (199 images): random, kmeans, cover-rgbd | 3.5 h | next |
+| 3 | 9 | 25% budget (199 images): random, kmeans, cover-rgbd | 3.5 h | done 2026-12-21, see diversity_part3/ |
 
 Two runs train at a time on the T4 x2, and each takes 36 to 40 minutes that way (not 26: the two runs share the CPUs).
 Parts 1 to 3 total about 15 GPU hours of Kaggle's 30 h weekly quota.
@@ -52,3 +52,9 @@ The random 25% splits are nested in the existing 5% and 10% ones (make_splits.py
   cover-rgbd at 5% and 10% (12 runs, about 4 h).
 * If neither beats plain kmeans: kmeans becomes the method and the paper leans on the analysis
   (class coverage, the 10% result, and the C finding). Part 2 is still worth running for the typiclust baseline.
+
+## Decision after part 3 (2026-12-21)
+
+* At 25%: random 27.75, kmeans 29.52, cover-rgbd 29.48. Both diversity methods beat random (+1.7, p < 0.05), and
+  cover-rgbd ties kmeans. The gain over random shrinks with budget (+2.9, +2.3, +1.7), and cover-rgbd's lead over
+  kmeans exists only at 5% and 10%. Seeds 3-4 should therefore focus on 5% and 10% (random, kmeans, cover-rgbd).
