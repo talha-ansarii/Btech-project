@@ -27,9 +27,12 @@ in place of ImageNet ResNet-34; the depth-geometry regions and the sqrt region-c
    hypothesis; it was not tested.
 3. The DINO gain is specific to ProbCover. DINO helps an image-level, ball-based method (ProbCover: +3.1 at 5%) but
    not region-level coverage. The pattern "the right feature space depends on the selection rule" is a reportable finding.
-4. **Main result stays as it was:** cover-rgbd is the best method at both budgets, ahead of probcover-dino by
-   +0.4 / +0.7 (not significant with 3 seeds). The paper should claim parity with the strongest published cold-start
-   coverage method (and a clear gain over random, kmeans and TypiClust), not a win over ProbCover.
+4. **cover-rgbd vs probcover-dino is open.** On seeds 0-2 cover-rgbd leads by +0.4 / +0.7 (not significant), but those are
+   its good seeds: over 5 seeds it averages 17.43 / 22.18, level with probcover-dino's 3-seed 17.46 / 22.04. PART 7 adds
+   seeds 3-4 for probcover-dino, so both have the same 5 seeds, and the ranking could go either way.
+5. **Strength of the other claims (5 seeds, Part 4):** over random, +1.8 at 5% (Welch p 0.048, paired p 0.09) and +0.9 at
+   10% (not significant); pooled, p 0.049. Over kmeans, significant only when pooled (p 0.012), and tied at 25%.
+   TypiClust has only 3 seeds. These are modest gains, not a clear win at every budget.
 
 ## Possible follow-up (not run)
 
