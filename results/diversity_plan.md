@@ -34,6 +34,7 @@ present, class entropy of each chosen set.
 | 4 | 18 | seeds 3-4 for random, kmeans, cover-rgbd at 5% and 10% (12), ProbCover at 5% and 10%, seeds 0-2 (6) | 6 h | done 2026-12-22, see diversity_part4/ (ProbCover collapsed to random) |
 | 5 | 12 | ProbCover with the fixed radius search, ImageNet feats (K = 40) and DINO feats (K = 10), 5% and 10%, seeds 0-2 | 4 h | done 2026-12-22, see diversity_part5/ |
 | 6 | 6 | cover-dinod (DINO ViT-S/16 regions + depth geometry), 5% and 10%, seeds 0-2 | 2 h | done 2026-12-22, see diversity_part6/ (worse than cover-rgbd) |
+| 7 | 4 | seeds 3-4 for probcover-dino at 5% and 10% | 1.5 h | next |
 
 Two runs train at a time on the T4 x2, and each takes 36 to 40 minutes that way (not 26: the two runs share the CPUs).
 Parts 1 to 3 total about 15 GPU hours of Kaggle's 30 h weekly quota.
