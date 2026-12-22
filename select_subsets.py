@@ -141,20 +141,21 @@ def region_coverage(patches, k, seed, n_protos=256):
 PROBCOVER_INFO = {}
 
 
-def probcover_delta(d, labels, alpha=0.95, n_grid=200):
+def probcover_delta(d, labels, alpha=0.95, iters=40):
     """Largest radius delta at which at least `alpha` of the balls B(x, delta) are pure, i.e. every image within
-    delta of x has x's pseudo-label (ProbCover's purity rule). Searched over quantiles of the pairwise distances."""
-    off = d[~np.eye(len(d), dtype=bool)]
-    grid = np.unique(np.quantile(off, np.linspace(0.0, 0.5, n_grid)))
+    delta of x has x's pseudo-label (ProbCover's purity rule). Purity can only fall as delta grows, so a bisection
+    finds it exactly. (A first version searched a grid of distance quantiles; its first step already put about 4
+    neighbours in every ball, so the purity rule failed there and delta collapsed to balls of size 1.)"""
     other = labels[None, :] != labels[:, None]
-    best = 0.0
-    for delta in grid:
-        impure = ((d <= delta) & other).any(1)
-        if 1.0 - impure.mean() >= alpha:
-            best = float(delta)
+    purity = lambda delta: 1.0 - ((d <= delta) & other).any(1).mean()
+    lo, hi = 0.0, float(d.max())
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        if purity(mid) >= alpha:
+            lo = mid
         else:
-            break               # purity only falls as delta grows
-    return best
+            hi = mid
+    return lo
 
 
 def probcover(x, k, seed, n_classes=40, alpha=0.95):

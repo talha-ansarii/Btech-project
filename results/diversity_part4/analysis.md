@@ -46,7 +46,12 @@ and kmeans by +1.06 (paired p 0.012, Wilcoxon 0.020, 8 of 10). Adding the 25% ru
 | 10% | 20.57 ± 0.52 (20.90, 19.97, 20.83) | 20.49 | +2.20 (0.041) |
 
 The purity rule picked delta = 0.123, and every ball held only its own image (mean ball size 1.0), so the greedy
-cover was a random tie-break: ProbCover was random selection. This is because K = 40 pseudo-classes (pixel classes)
-over-splits indoor scenes on supervised ImageNet features. These runs must not be reported as ProbCover.
-PART 5 reruns it the paper's way: self-supervised DINO ViT-S/16 features (features_dino.py) and K = 10, the NYUv2
-scene classes. The notebook skips training any ProbCover split whose balls are still of size 1.
+cover was a random tie-break: these runs were random selection and must not be reported as ProbCover.
+
+**Cause (found 2026-12-22 after PART 5 also collapsed on DINO features, delta 0.240):** a bug in our radius search,
+not ProbCover itself. `probcover_delta` searched a grid of pairwise-distance quantiles from 0 to 0.5 in 200 steps.
+With 795 images, the first step above the minimum (quantile 0.0025) already puts about 4 neighbours in every ball,
+so purity failed there and delta stayed at the minimum distance. It is now an exact bisection (purity can only fall
+as delta grows). On synthetic data this moves the K = 40 case from ball size 1.0 to 1.7, and clean cases are unchanged.
+PART 5 (rerun) trains ProbCover with the fixed search on ImageNet features (K = 40) and on DINO ViT-S/16 features
+(K = 10 NYUv2 scene classes), and still skips any split whose mean ball size is below 1.05.
