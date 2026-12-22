@@ -1,0 +1,10 @@
+run,mode,subset,n_labelled,seed,iters,mIoU,pixel_acc,mean_acc,minutes
+random25_rgbd_s0,rgbd,random_frac0.25_seed0,199,0,4000,27.71,62.43,38.59,38.6
+random25_rgbd_s2,rgbd,random_frac0.25_seed2,199,2,4000,28.04,62.26,38.4,35.0
+kmeans25_rgbd_s1,rgbd,kmeans_frac0.25_seed1,199,1,4000,29.19,62.65,40.26,34.6
+cover-rgbd25_rgbd_s0,rgbd,cover-rgbd_frac0.25_seed0,199,0,4000,29.88,62.26,41.38,34.8
+cover-rgbd25_rgbd_s2,rgbd,cover-rgbd_frac0.25_seed2,199,2,4000,28.78,62.12,40.52,24.4
+random25_rgbd_s1,rgbd,random_frac0.25_seed1,199,1,4000,27.51,61.9,37.91,38.3
+kmeans25_rgbd_s0,rgbd,kmeans_frac0.25_seed0,199,0,4000,29.68,63.17,40.86,35.1
+kmeans25_rgbd_s2,rgbd,kmeans_frac0.25_seed2,199,2,4000,29.68,63.08,40.38,35.2
+cover-rgbd25_rgbd_s1,rgbd,cover-rgbd_frac0.25_seed1,199,1,4000,29.77,63.37,40.37,34.3

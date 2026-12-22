@@ -1,0 +1,7 @@
+run,mode,subset,n_labelled,seed,iters,mIoU,pixel_acc,mean_acc,minutes
+cover-dinod5_rgbd_s0,rgbd,cover-dinod_frac0.05_seed0,40,0,4000,14.94,47.4,22.38,38.4
+cover-dinod5_rgbd_s2,rgbd,cover-dinod_frac0.05_seed2,40,2,4000,15.95,48.14,23.61,40.4
+cover-dinod10_rgbd_s1,rgbd,cover-dinod_frac0.10_seed1,80,1,4000,22.46,56.52,32.17,35.0
+cover-dinod5_rgbd_s1,rgbd,cover-dinod_frac0.05_seed1,40,1,4000,16.34,51.12,24.57,37.7
+cover-dinod10_rgbd_s0,rgbd,cover-dinod_frac0.10_seed0,80,0,4000,21.14,54.33,30.56,33.9
+cover-dinod10_rgbd_s2,rgbd,cover-dinod_frac0.10_seed2,80,2,4000,22.4,55.24,31.52,36.3
