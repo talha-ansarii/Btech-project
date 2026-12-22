@@ -22,6 +22,9 @@ COLD START (nothing labelled yet, so only label-free scores are possible). Budge
   cover-rgb    the same with RGB region vectors only                           (ablation: is depth needed?)
   kmeans-ctb   kmeans, but among the 3 images nearest each centre take the one with the highest C
                (ablation: C as a tie-break on top of diversity)
+  cover-dinod  cover-rgbd with the colour regions taken from self-supervised DINO ViT-S/16 patch tokens
+               (features_dino.py) instead of ImageNet ResNet-34; the depth-geometry regions are unchanged
+               (needs --rgbd-feats and --dino-feats)
   probcover    ProbCover (Yehuda et al., NeurIPS 2022), the closest published coverage method: on the same
                ImageNet features as kmeans/typiclust, pick the ball radius delta as the largest one whose
                balls are still 95% "pure" under k-means pseudo-labels (K = 40, the number of classes), then
@@ -59,8 +62,8 @@ import numpy as np
 
 N_TRAIN = 795
 LABEL_FREE = {"ctop", "kmeans", "cdiv", "typiclust", "kmeans-rgbd", "cover-rgbd", "cover-rgb", "kmeans-ctb",
-              "probcover"}
-NEEDS_RGBD_FEATS = {"kmeans-rgbd", "cover-rgbd", "cover-rgb"}
+              "probcover", "cover-dinod"}
+NEEDS_RGBD_FEATS = {"kmeans-rgbd", "cover-rgbd", "cover-rgb", "cover-dinod"}
 MODEL_BASED = {"entropy", "coreset", "mcomp", "mcdiv"}
 
 
@@ -225,7 +228,14 @@ def pick(method, pool, k, seed, lf, ms=None, labelled=()):
         if method == "kmeans-rgbd":
             x = np.concatenate([lf["feat_rgb"], lf["feat_geo"]], 1) / np.sqrt(2)
             return pool[per_cluster_central(x[pool], k, seed)].tolist()
-        p = lf["patch_rgb"] if method == "cover-rgb" else np.concatenate([lf["patch_rgb"], lf["patch_geo"]], 2)
+        if method == "cover-dinod":
+            if "patch_dino" not in lf:
+                raise SystemExit("cover-dinod needs --dino-feats (run features_dino.py first)")
+            p = np.concatenate([lf["patch_dino"], lf["patch_geo"]], 2)
+        elif method == "cover-rgb":
+            p = lf["patch_rgb"]
+        else:
+            p = np.concatenate([lf["patch_rgb"], lf["patch_geo"]], 2)
         return pool[region_coverage(p[pool], k, seed, lf["n_protos"])].tolist()
     if ms is None:
         raise SystemExit(f"{method} needs model scores (round 2 only)")
@@ -240,7 +250,8 @@ def pick(method, pool, k, seed, lf, ms=None, labelled=()):
     raise SystemExit(f"unknown method {method}")
 
 
-def load_labelfree(cache, c_variant, rgbd_feats=None, n_protos=256, probcover_feats=None, probcover_k=None):
+def load_labelfree(cache, c_variant, rgbd_feats=None, n_protos=256, probcover_feats=None, probcover_k=None,
+                   dino_feats=None):
     z = np.load(os.path.join(cache, "labelfree_train.npz"))
     lf = {"C": z[c_variant], "feat": z["feat_imagenet"], "n_protos": n_protos}
     if rgbd_feats:
@@ -249,6 +260,8 @@ def load_labelfree(cache, c_variant, rgbd_feats=None, n_protos=256, probcover_fe
         lf["feat_probcover"] = np.load(probcover_feats)["feat"]
     if probcover_k:
         lf["probcover_k"] = probcover_k
+    if dino_feats:
+        lf["patch_dino"] = np.load(dino_feats)["patch"]
     return lf
 
 
@@ -274,13 +287,15 @@ def main():
     ap.add_argument("--rgbd-feats", help="feats_rgbd.npz from features_rgbd.py (for kmeans-rgbd, cover-*)")
     ap.add_argument("--probcover-feats", help="feats_dino.npz from features_dino.py (ProbCover's feature space; "
                                               "default: the ImageNet ResNet-34 features)")
+    ap.add_argument("--dino-feats", help="feats_dino.npz with DINO patch tokens (for cover-dinod)")
     ap.add_argument("--probcover-k", type=int, help="number of k-means pseudo-classes for ProbCover's purity rule "
                                                      "(default 40, the pixel classes; 10 = NYUv2's scene classes)")
     ap.add_argument("--protos", type=int, default=256, help="number of region prototypes for cover-*")
     ap.add_argument("--tag", default="", help="suffix for the method name, e.g. -ratio for ablations")
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
-    lf = load_labelfree(args.cache, args.c_variant, args.rgbd_feats, args.protos, args.probcover_feats, args.probcover_k)
+    lf = load_labelfree(args.cache, args.c_variant, args.rgbd_feats, args.protos, args.probcover_feats, args.probcover_k,
+                        args.dino_feats)
     k_total = int(round(args.frac * N_TRAIN))
 
     for seed in args.seeds:

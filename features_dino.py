@@ -6,6 +6,10 @@ collapses (delta 0.12, every ball holds only its own image), so ProbCover degene
 script gives it the kind of features it was designed for: the CLS token of the official DINO ViT-S/16
 (Caron et al. ICCV 2021, timm "vit_small_patch16_224.dino"), L2-normalised, 384-d.
 
+It also keeps the patch tokens average-pooled to the same 6x8 grid as features_rgbd.py (`patch`, N x 48 x 384,
+L2-normalised per cell, float16), so region coverage can run on DINO regions (cover-dinod, with the depth-geometry
+regions of features_rgbd.py alongside).
+
 The image is resized to 224 x 304 (NYU's 3:4 aspect, multiples of 16) with ImageNet normalisation.
 No labels are used. About a minute on a T4.
 
@@ -20,6 +24,7 @@ from PIL import Image
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 SIZE = (304, 224)          # PIL (width, height)
+GRID = (6, 8)              # same region grid as features_rgbd.py
 
 
 def load(split_dir, i):
@@ -37,13 +42,22 @@ def embed(data, split="train", batch=32, device=None):
                             dynamic_img_size=True).to(device).eval()
     split_dir = os.path.join(data, split)
     n = len(os.listdir(os.path.join(split_dir, "rgb")))
-    out = []
+    import torch.nn.functional as F
+    gh, gw = SIZE[1] // 16, SIZE[0] // 16                     # 14 x 19 patch tokens
+    l2 = lambda t: t / (t.norm(dim=-1, keepdim=True) + 1e-8)
+    feat, patch = [], []
     for s in range(0, n, batch):
         x = torch.from_numpy(np.stack([load(split_dir, i) for i in range(s, min(n, s + batch))])).to(device)
         with torch.no_grad():
-            f = net(x).float()                                # B x 384 (CLS token)
-        out.append((f / (f.norm(dim=-1, keepdim=True) + 1e-8)).cpu().numpy())
-    return np.concatenate(out)
+            tok = net.forward_features(x).float()             # B x (prefix + 14*19) x 384, after the final norm
+            cls = net.forward_head(tok).float()               # B x 384 (CLS token)
+        grid = tok[:, net.num_prefix_tokens:]
+        assert grid.shape[1] == gh * gw, grid.shape
+        grid = grid.reshape(len(x), gh, gw, -1).permute(0, 3, 1, 2)
+        reg = F.adaptive_avg_pool2d(grid, GRID).flatten(2).transpose(1, 2)    # B x 48 x 384
+        feat.append(l2(cls).cpu().numpy())
+        patch.append(l2(reg).cpu().numpy().astype(np.float16))
+    return np.concatenate(feat), np.concatenate(patch)
 
 
 def main():
@@ -52,10 +66,10 @@ def main():
     ap.add_argument("--split", default="train")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    feat = embed(args.data, args.split)
+    feat, patch = embed(args.data, args.split)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    np.savez(args.out, feat=feat)
-    print(f"wrote {args.out}: {feat.shape}")
+    np.savez(args.out, feat=feat, patch=patch)
+    print(f"wrote {args.out}: feat {feat.shape}, patch {patch.shape}")
 
 
 if __name__ == "__main__":
