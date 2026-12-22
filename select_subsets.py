@@ -27,6 +27,10 @@ COLD START (nothing labelled yet, so only label-free scores are possible). Budge
                balls are still 95% "pure" under k-means pseudo-labels (K = 40, the number of classes), then
                greedily add the image whose delta-ball covers the most not-yet-covered images.
                Image-level coverage in RGB feature space, against our region-level coverage with depth.
+               With --probcover-feats feats_dino.npz (and --tag -dino) it uses self-supervised DINO features,
+               as the paper does; on the ImageNet features the purity rule collapses to balls of size 1.
+               The paper sets K to the number of classes. NYUv2 images have no single class, so K = 40 (pixel
+               classes) over-splits scenes; --probcover-k 10 uses the 10 scene classes of the NYUv2 scene benchmark.
 
 ROUND 2 (start from the random 5% of the same seed, add 40 images to reach 10%; the round-1 models
 are the baseline runs rand5_rgbd_s<seed> and rand5_rgb_s<seed>, so no extra training is needed):
@@ -134,6 +138,9 @@ def region_coverage(patches, k, seed, n_protos=256):
     return chosen
 
 
+PROBCOVER_INFO = {}
+
+
 def probcover_delta(d, labels, alpha=0.95, n_grid=200):
     """Largest radius delta at which at least `alpha` of the balls B(x, delta) are pure, i.e. every image within
     delta of x has x's pseudo-label (ProbCover's purity rule). Searched over quantiles of the pairwise distances."""
@@ -172,6 +179,8 @@ def probcover(x, k, seed, n_classes=40, alpha=0.95):
         top = np.flatnonzero(deg == deg.max())
         i = int(rng.choice(top))                            # random tie-break among equal degrees
         chosen.append(i); free[i] = False; covered |= ball[i]
+    PROBCOVER_INFO.update(delta=round(delta, 4), mean_ball=round(float(ball.sum(1).mean()), 2),
+                          covered=round(float(covered.mean()), 3))
     print(f"    probcover: delta {delta:.3f}, mean ball size {ball.sum(1).mean():.1f}, "
           f"{covered.mean() * 100:.0f}% of the pool covered by {k} images")
     return chosen
@@ -205,7 +214,8 @@ def pick(method, pool, k, seed, lf, ms=None, labelled=()):
     if method == "typiclust":
         return pool[per_cluster_typical(lf["feat"][pool], k, seed)].tolist()
     if method == "probcover":
-        return pool[probcover(lf["feat"][pool], k, seed)].tolist()
+        x = lf["feat_probcover"] if "feat_probcover" in lf else lf["feat"]
+        return pool[probcover(x[pool], k, seed, n_classes=lf.get("probcover_k", 40))].tolist()
     if method == "kmeans-ctb":
         return pool[per_cluster_central_tiebreak(lf["feat"][pool], C[pool], k, seed)].tolist()
     if method in NEEDS_RGBD_FEATS:
@@ -229,11 +239,15 @@ def pick(method, pool, k, seed, lf, ms=None, labelled=()):
     raise SystemExit(f"unknown method {method}")
 
 
-def load_labelfree(cache, c_variant, rgbd_feats=None, n_protos=256):
+def load_labelfree(cache, c_variant, rgbd_feats=None, n_protos=256, probcover_feats=None, probcover_k=None):
     z = np.load(os.path.join(cache, "labelfree_train.npz"))
     lf = {"C": z[c_variant], "feat": z["feat_imagenet"], "n_protos": n_protos}
     if rgbd_feats:
         lf.update(dict(np.load(rgbd_feats)))
+    if probcover_feats:
+        lf["feat_probcover"] = np.load(probcover_feats)["feat"]
+    if probcover_k:
+        lf["probcover_k"] = probcover_k
     return lf
 
 
@@ -257,11 +271,15 @@ def main():
     ap.add_argument("--from-frac", type=float, default=0.05)
     ap.add_argument("--c-variant", default="C_mean", choices=["C_mean", "C_ratio"])
     ap.add_argument("--rgbd-feats", help="feats_rgbd.npz from features_rgbd.py (for kmeans-rgbd, cover-*)")
+    ap.add_argument("--probcover-feats", help="feats_dino.npz from features_dino.py (ProbCover's feature space; "
+                                              "default: the ImageNet ResNet-34 features)")
+    ap.add_argument("--probcover-k", type=int, help="number of k-means pseudo-classes for ProbCover's purity rule "
+                                                     "(default 40, the pixel classes; 10 = NYUv2's scene classes)")
     ap.add_argument("--protos", type=int, default=256, help="number of region prototypes for cover-*")
     ap.add_argument("--tag", default="", help="suffix for the method name, e.g. -ratio for ablations")
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
-    lf = load_labelfree(args.cache, args.c_variant, args.rgbd_feats, args.protos)
+    lf = load_labelfree(args.cache, args.c_variant, args.rgbd_feats, args.protos, args.probcover_feats, args.probcover_k)
     k_total = int(round(args.frac * N_TRAIN))
 
     for seed in args.seeds:
@@ -278,10 +296,12 @@ def main():
         for method in args.methods:
             if not args.round2 and method in MODEL_BASED:
                 raise SystemExit(f"{method} needs a trained model: use it with --round2")
+            PROBCOVER_INFO.clear()
             added = pick(method, pool, k, seed, lf, ms, labelled)
             assert len(set(added)) == k and not set(added) & set(labelled), method
             name = ("r2-" if args.round2 else "") + method + args.tag
-            path = write(args.out_dir, name, args.frac, seed, labelled + added, dict(extra, added=sorted(added)))
+            path = write(args.out_dir, name, args.frac, seed, labelled + added,
+                         dict(extra, added=sorted(added), **PROBCOVER_INFO))
             print(f"{path}: {len(labelled)} + {k}, mean C of added {lf['C'][added].mean():.4f} "
                   f"(pool {lf['C'][pool].mean():.4f})")
 
