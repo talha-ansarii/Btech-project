@@ -1,5 +1,8 @@
 # Diversity Part 4: seeds 3-4 and ProbCover (Kaggle T4 x2, 2026-12-22)
 
+> **Superseded (2026-12-27):** the pooled p values below treat the 5% and 10% runs of a seed as independent. Averaged per
+> seed they are 0.18 (vs random) and 0.06 (vs kmeans), not significant. See ../diversity_part7/analysis.md.
+
 RGB-D, NYUv2 40 classes, 4000 iterations, final-checkpoint mIoU on the 654 test images, commit 4c1bb23.
 Seeds 0-2 come from Parts 1-2 (random = the Part 2 rerun, kmeans 5% = the Colab priority-1 runs).
 "Paired" pairs runs with the same seed (paired t-test).

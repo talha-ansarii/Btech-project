@@ -34,7 +34,8 @@ present, class entropy of each chosen set.
 | 4 | 18 | seeds 3-4 for random, kmeans, cover-rgbd at 5% and 10% (12), ProbCover at 5% and 10%, seeds 0-2 (6) | 6 h | done 2026-12-22, see diversity_part4/ (ProbCover collapsed to random) |
 | 5 | 12 | ProbCover with the fixed radius search, ImageNet feats (K = 40) and DINO feats (K = 10), 5% and 10%, seeds 0-2 | 4 h | done 2026-12-22, see diversity_part5/ |
 | 6 | 6 | cover-dinod (DINO ViT-S/16 regions + depth geometry), 5% and 10%, seeds 0-2 | 2 h | done 2026-12-22, see diversity_part6/ (worse than cover-rgbd) |
-| 7 | 4 | seeds 3-4 for probcover-dino at 5% and 10% | 1.5 h | next |
+| 7 | 4 | seeds 3-4 for probcover-dino at 5% and 10% | 1.5 h | done 2026-12-27, see diversity_part7/ (level with cover-rgbd) |
+| 8 | 7 | depth ablation: cover-rgb at 5% (seeds 3-4) and 10% (seeds 0-4) | 3 h | ready, not started |
 
 Two runs train at a time on the T4 x2, and each takes 36 to 40 minutes that way (not 26: the two runs share the CPUs).
 Parts 1 to 3 total about 15 GPU hours of Kaggle's 30 h weekly quota.
@@ -74,3 +75,9 @@ The random 25% splits are nested in the existing 5% and 10% ones (make_splits.py
 
 * ProbCover-DINO 17.46 (5%) / 22.04 (10%) is close behind cover-rgbd 17.89 / 22.77 (+0.4 / +0.7, n.s.). ProbCover on
   ImageNet features is at random level (14.38 / 20.43). Next candidate: cover-rgbd on DINO patch features.
+
+## After part 7 (2026-12-27)
+
+* 5 seeds: cover-rgbd 17.43 / 22.18, probcover-dino 17.50 / 22.27. No detectable difference, so "best method" is dropped.
+* The pooled p values quoted after part 4 treated the two budgets as independent. Averaged per seed, cover-rgbd's lead is
+  not significant over random (p 0.18) or kmeans (p 0.06). See diversity_part7/analysis.md.
