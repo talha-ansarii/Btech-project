@@ -81,3 +81,8 @@ The random 25% splits are nested in the existing 5% and 10% ones (make_splits.py
 * 5 seeds: cover-rgbd 17.43 / 22.18, probcover-dino 17.50 / 22.27. No detectable difference, so "best method" is dropped.
 * The pooled p values quoted after part 4 treated the two budgets as independent. Averaged per seed, cover-rgbd's lead is
   not significant over random (p 0.18) or kmeans (p 0.06). See diversity_part7/analysis.md.
+
+## After parts 8 and 9 (2026-12-28)
+
+* Part 8: depth's benefit to selection is inconclusive (+0.72, p 0.19). Part 9: at 25%, kmeans and cover-rgbd beat random
+  (p 0.013, 0.015) and probcover-dino does not (+0.18). The paper is a comparison study; next is SUN RGB-D without NYUv2.
