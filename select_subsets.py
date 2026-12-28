@@ -60,7 +60,6 @@ import os
 
 import numpy as np
 
-N_TRAIN = 795
 LABEL_FREE = {"ctop", "kmeans", "cdiv", "typiclust", "kmeans-rgbd", "cover-rgbd", "cover-rgb", "kmeans-ctb",
               "probcover", "cover-dinod"}
 NEEDS_RGBD_FEATS = {"kmeans-rgbd", "cover-rgbd", "cover-rgb", "cover-dinod"}
@@ -206,7 +205,7 @@ def kcenter_greedy(feat, labelled, pool, k):
 
 
 def pick(method, pool, k, seed, lf, ms=None, labelled=()):
-    """Return k indices (into the 795 training images) chosen from `pool` by `method`."""
+    """Return k indices (into the training images) chosen from `pool` by `method`."""
     pool = np.asarray(pool)
     C = lf["C"]
     if method == "ctop":
@@ -289,14 +288,15 @@ def main():
                                               "default: the ImageNet ResNet-34 features)")
     ap.add_argument("--dino-feats", help="feats_dino.npz with DINO patch tokens (for cover-dinod)")
     ap.add_argument("--probcover-k", type=int, help="number of k-means pseudo-classes for ProbCover's purity rule "
-                                                     "(default 40, the pixel classes; 10 = NYUv2's scene classes)")
+                                                     "(default 40, the pixel classes; 10 = NYUv2's scene classes, 19 = SUN RGB-D's)")
     ap.add_argument("--protos", type=int, default=256, help="number of region prototypes for cover-*")
     ap.add_argument("--tag", default="", help="suffix for the method name, e.g. -ratio for ablations")
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
     lf = load_labelfree(args.cache, args.c_variant, args.rgbd_feats, args.protos, args.probcover_feats, args.probcover_k,
                         args.dino_feats)
-    k_total = int(round(args.frac * N_TRAIN))
+    n_train = len(lf["C"])                    # 795 for NYUv2, 4490 for SUN RGB-D without NYUv2
+    k_total = int(round(args.frac * n_train))
 
     for seed in args.seeds:
         labelled, ms, extra = [], None, {"c_variant": args.c_variant}
@@ -307,7 +307,7 @@ def main():
             ms_path = os.path.join(args.cache, f"model_r5_s{seed}.npz")
             ms = dict(np.load(ms_path)) if os.path.exists(ms_path) else None
             extra.update({"from": os.path.basename(src), "n_from": len(labelled)})
-        pool = sorted(set(range(N_TRAIN)) - set(labelled))
+        pool = sorted(set(range(n_train)) - set(labelled))
         k = k_total - len(labelled)
         for method in args.methods:
             if not args.round2 and method in MODEL_BASED:
