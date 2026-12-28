@@ -1,12 +1,14 @@
-"""Kaggle script (GPU T4 x2, Internet on, input: the output of sunrgbd-prepare): the SUN RGB-D comparison.
-random, k-means and ProbCover-DINO at 5% (224 images, PART 1) and 1% (45 images, PART 2), seeds 0-4, 15 runs per part.
+"""Kaggle script (GPU T4 x2, Internet on, inputs: the outputs of sunrgbd-prepare and sunrgbd-prepare-cover): the SUN RGB-D comparison.
+PART 1: random, k-means and ProbCover-DINO at 5% (224 images), 15 runs.
+PART 2: the same three and cover-rgbd at 1% (45 images), and cover-rgbd at 5%, 25 runs. Seeds 0-4 everywhere.
 Same network and 4,000 iterations as on NYUv2. The test set is used once, at the end of each run."""
 import csv, glob, os, subprocess, time
 import torch
 
-PART = 1
-BUDGET = {1: '0.05', 2: '0.01'}[PART]
-queue = [(m, BUDGET, s) for s in range(5) for m in ('random', 'kmeans', 'probcover-dino')]
+PART = 2
+BASE = ('random', 'kmeans', 'probcover-dino')
+JOBS = {1: [(m, '0.05') for m in BASE], 2: [(m, '0.01') for m in BASE + ('cover-rgbd',)] + [('cover-rgbd', '0.05')]}
+queue = [(m, f, s) for s in range(5) for m, f in JOBS[PART]]
 T0 = time.time()
 def sh(cmd):
     print(f'[{(time.time() - T0) / 60:.0f} min] $ {cmd}', flush=True)
@@ -25,10 +27,13 @@ if hits:
     sh(f'cd /tmp && unzip -q {hits[0]}')
 else:   # Kaggle may have unpacked the zip already
     DATA = os.path.dirname(glob.glob('/kaggle/input/**/meta.json', recursive=True)[0])
-SPLITS = os.path.dirname(glob.glob('/kaggle/input/**/random_frac0.05_seed0.json', recursive=True)[0])
+SPLITS = '/tmp/splits'   # merge the split files of both preparation notebooks
+os.makedirs(SPLITS)
+for f in glob.glob('/kaggle/input/**/*_frac0.0*_seed*.json', recursive=True):
+    sh(f'cp {f} {SPLITS}/')
 n = [len(os.listdir(f'{DATA}/{s}/rgb')) for s in ('train', 'test')]
 print('DATA', DATA, n, 'SPLITS', SPLITS, len(os.listdir(SPLITS)), flush=True)
-assert n == [4490, 4396] and len(os.listdir(SPLITS)) == 30
+assert n == [4490, 4396] and all(os.path.exists(f'{SPLITS}/{m}_frac{f}_seed{s}.json') for m, f, s in queue)
 
 procs = []
 for g in range(2):
