@@ -1,4 +1,3 @@
-SUN RGB-D PART 1, 15 of 15 runs finished
 run,mode,subset,n_labelled,seed,iters,mIoU,pixel_acc,mean_acc,minutes
 random5_rgbd_s0,rgbd,random_frac0.05_seed0,224,0,4000,16.04,66.85,22.53,30.0
 probcover-dino5_rgbd_s0,rgbd,probcover-dino_frac0.05_seed0,224,0,4000,16.24,66.18,23.26,29.9
