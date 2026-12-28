@@ -86,3 +86,8 @@ The random 25% splits are nested in the existing 5% and 10% ones (make_splits.py
 
 * Part 8: depth's benefit to selection is inconclusive (+0.72, p 0.19). Part 9: at 25%, kmeans and cover-rgbd beat random
   (p 0.013, 0.015) and probcover-dino does not (+0.18). The paper is a comparison study; next is SUN RGB-D without NYUv2.
+
+## After SUN RGB-D (2026-12-28)
+
+* Mean gain over random at 1% and 5%, 5 seeds: kmeans +0.93 (p 0.025, 0.051 after Holm), cover-rgbd +0.45 (p 0.41),
+  probcover-dino −1.02 (p 0.017, the main comparison). The NYUv2 ranking does not carry over. See sunrgbd/analysis.md.
