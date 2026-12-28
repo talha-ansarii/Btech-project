@@ -6,18 +6,20 @@ import glob, json, os, subprocess, time
 T0 = time.time()
 def sh(cmd):
     print(f'[{(time.time() - T0) / 60:.0f} min] $ {cmd}', flush=True)
-    subprocess.run(cmd, shell=True, check=True, executable='/bin/bash')
+    subprocess.run('set -o pipefail; ' + cmd, shell=True, check=True, executable='/bin/bash')
 
-CODE, META, RAW, DATA = '/tmp/code', '/tmp/meta', '/tmp/SUNRGBD.zip', '/tmp/sunrgbd'
+CODE, META, RAW, DATA = '/tmp/code', '/tmp/meta', '/tmp/raw', '/tmp/sunrgbd'
 OUT = '/kaggle/working'
 CACHE, SPLITS = f'{OUT}/cache', f'{OUT}/splits_sunrgbd'
 sh(f'git clone -q -b claude/project-thread-4f6n3z https://github.com/talha-ansarii/btech-project.git {CODE}')
 sh(f'cd {CODE} && git log --oneline -1 && pip -q install -r requirements.txt')
 sh(f'git clone -q --depth 1 https://github.com/ankurhanda/sunrgbd-meta-data {META}')
 sh(f'df -h /tmp {OUT}; nproc; free -g | head -2')
-sh(f'wget -nv --tries=5 --timeout=60 -c -O {RAW} http://rgbd.cs.princeton.edu/data/SUNRGBD.zip && ls -l {RAW}')
-sh(f'python {CODE}/prepare_sunrgbd.py --zip {RAW} --meta {META} --out {DATA} --check 300')
-os.remove(RAW)
+IC = 'https://www.doc.ic.ac.uk/~ahanda'   # the official Princeton zip was offline; see prepare_sunrgbd.py for the checks
+get = lambda url, d: f'(mkdir -p {RAW}/{d} && curl -sSfL --retry 5 {IC}/{url} | tar xz -C {RAW}/{d})'
+for s in ('train', 'test'):
+    sh(get(f'SUNRGBD-{s}_images.tgz', f'rgb_{s}') + ' && ' + get(f'sunrgb_{s}_depth.tgz', f'depth_{s}'))
+sh(f'python {CODE}/prepare_sunrgbd.py --src {RAW} --meta {META} --out {DATA}')
 # one uncompressed zip: far quicker to attach and unpack than 26,000 small files
 sh(f'cd /tmp && zip -q -0 -r {OUT}/sunrgbd_prepared.zip sunrgbd && ls -l {OUT}')
 
