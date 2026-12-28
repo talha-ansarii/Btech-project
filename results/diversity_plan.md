@@ -91,3 +91,13 @@ The random 25% splits are nested in the existing 5% and 10% ones (make_splits.py
 
 * Mean gain over random at 1% and 5%, 5 seeds: kmeans +0.93 (p 0.025, 0.051 after Holm), cover-rgbd +0.45 (p 0.41),
   probcover-dino −1.02 (p 0.017, the main comparison). The NYUv2 ranking does not carry over. See sunrgbd/analysis.md.
+
+## Second network on NYUv2 (written 2026-12-28, before any test score)
+
+* Question: does the ranking depend on the ResNet network? Same selected images, new network: two PVTv2-B1 transformer
+  encoders, the same fusion block, SegFormer's all-MLP decoder, AdamW (6e-5, 10x outside the encoders, weight decay 0.01).
+  These are SegFormer's published settings, not tuned here. B1 was chosen over B2 for speed (0.6 against 0.8 s per step).
+* random, kmeans and probcover-dino at 5% and 25%, seeds 0-4 = 30 runs, 4,000 iterations, tested once at the end.
+* Main comparison: how much probcover-dino's lead over kmeans changes from 5% to 25%, per seed (paired t-test, n = 5).
+  On the ResNet network it goes from +1.02 to -1.22. Then kmeans and probcover-dino against random at each budget (Holm, 4 tests).
+* cover-rgbd (10 runs) can follow when the GPU quota resets.

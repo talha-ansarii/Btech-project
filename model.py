@@ -12,7 +12,13 @@ RGBDFusionNet (mode="rgb")
     The same network with the depth branch removed. Needed later as the
     "RGB-only proxy" when we score how much depth adds for each image.
 
-Both expose `forward(rgb, depth, return_feats=False)`.
+TransformerFusionNet
+    A second, unrelated design used to check that the selection results do not depend on the
+    ResNet network: two ImageNet-pretrained PVTv2 transformer encoders (Wang et al., 2022), the
+    same squeeze-and-excitation fusion after every stage, and the all-MLP decoder of SegFormer
+    (Xie et al., NeurIPS 2021). RGB-D only.
+
+All expose `forward(rgb, depth, return_feats=False)`.
 """
 import timm
 import torch
@@ -109,8 +115,46 @@ class RGBDFusionNet(nn.Module):
         return (logits, y) if return_feats else logits
 
 
+class TransformerFusionNet(nn.Module):
+    def __init__(self, num_classes=40, backbone="pvt_v2_b2", pretrained=True, dec_ch=256):
+        super().__init__()
+        self.enc_rgb = timm.create_model(backbone, pretrained=pretrained, num_classes=0)
+        self.enc_depth = timm.create_model(backbone, pretrained=pretrained, num_classes=0, in_chans=1)
+        chs = [f["num_chs"] for f in self.enc_rgb.feature_info]      # b1, b2: [64, 128, 320, 512]
+        self.fusions = nn.ModuleList([SEFusion(c) for c in chs])
+        self.proj = nn.ModuleList([nn.Conv2d(c, dec_ch, 1) for c in chs])
+        self.merge = conv_bn_relu(4 * dec_ch, dec_ch, 1)
+        self.head = nn.Sequential(nn.Dropout2d(0.1), nn.Conv2d(dec_ch, num_classes, 1))
+
+    def param_groups(self, lr, wd):
+        """SegFormer's recipe: 10x learning rate outside the encoders, no weight decay on norms and biases."""
+        groups = {}
+        for name, p in self.named_parameters():
+            key = (name.startswith("enc_"), p.ndim > 1)
+            groups.setdefault(key, []).append(p)
+        return [{"params": ps, "lr": lr if enc else 10 * lr, "weight_decay": wd if decay else 0.0}
+                for (enc, decay), ps in groups.items()]
+
+    def forward(self, rgb, depth, return_feats=False):
+        size = rgb.shape[-2:]
+        x, d = self.enc_rgb.patch_embed(rgb), self.enc_depth.patch_embed(depth)
+        feats = []
+        for s_rgb, s_d, fuse, proj in zip(self.enc_rgb.stages, self.enc_depth.stages, self.fusions, self.proj):
+            x, d = s_rgb(x), s_d(d)
+            x = fuse(x, d)
+            y = proj(x)                                              # strides 4, 8, 16, 32
+            feats.append(y if not feats else
+                         F.interpolate(y, feats[0].shape[-2:], mode="bilinear", align_corners=False))
+        y = self.merge(torch.cat(feats, 1))
+        logits = F.interpolate(self.head(y), size, mode="bilinear", align_corners=False)
+        return (logits, y) if return_feats else logits
+
+
 if __name__ == "__main__":
     for mode in ("rgbd", "rgb"):
         m = RGBDFusionNet(mode=mode, pretrained=False)
         out = m(torch.randn(2, 3, 480, 640), torch.randn(2, 1, 480, 640))
         print(mode, tuple(out.shape), f"{sum(p.numel() for p in m.parameters()) / 1e6:.1f}M params")
+    m = TransformerFusionNet(pretrained=False)
+    out = m(torch.randn(2, 3, 480, 640), torch.randn(2, 1, 480, 640))
+    print("transformer", tuple(out.shape), f"{sum(p.numel() for p in m.parameters()) / 1e6:.1f}M params")

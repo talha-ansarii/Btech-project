@@ -31,7 +31,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from dataset import NYUv2, load_meta
-from model import RGBDFusionNet
+from model import RGBDFusionNet, TransformerFusionNet
 
 
 def set_seed(seed):
@@ -76,12 +76,14 @@ def main():
     ap.add_argument("--run", required=True, help="name of this run (folder under --out)")
     ap.add_argument("--out", default="runs")
     ap.add_argument("--mode", default="rgbd", choices=["rgbd", "rgb"])
+    ap.add_argument("--arch", default="resnet34", choices=["resnet34", "pvt_v2_b1", "pvt_v2_b2"],
+                    help="resnet34: ESANet-style network, SGD. pvt_v2_*: transformer network, AdamW")
     ap.add_argument("--subset", help="json file with labelled train indices (default: all 795)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--iters", type=int, default=10000)
     ap.add_argument("--batch", type=int, default=8)
-    ap.add_argument("--lr", type=float, default=0.01)
-    ap.add_argument("--wd", type=float, default=5e-4)
+    ap.add_argument("--lr", type=float, help="default 0.01 (resnet34) or 6e-5 (pvt_v2_*)")
+    ap.add_argument("--wd", type=float, help="default 5e-4 (resnet34) or 0.01 (pvt_v2_*)")
     ap.add_argument("--warmup", type=int, default=300)
     ap.add_argument("--crop", type=int, nargs=2, default=[480, 640])
     ap.add_argument("--eval-every", type=int, default=1000)
@@ -90,6 +92,11 @@ def main():
     ap.add_argument("--max-test", type=int, default=0, help="evaluate on first N test images only (testing)")
     ap.add_argument("--cpu", action="store_true")
     args = ap.parse_args()
+    transformer = args.arch != "resnet34"
+    if transformer and args.mode != "rgbd":
+        ap.error("--arch pvt_v2_* is RGB-D only")
+    args.lr = args.lr if args.lr is not None else (6e-5 if transformer else 0.01)
+    args.wd = args.wd if args.wd is not None else (0.01 if transformer else 5e-4)
 
     set_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
@@ -113,8 +120,12 @@ def main():
                               num_workers=args.workers, pin_memory=amp, generator=g, persistent_workers=args.workers > 0)
     test_loader = DataLoader(test_ds, batch_size=4, num_workers=args.workers, pin_memory=amp)
 
-    model = RGBDFusionNet(nc, mode=args.mode, pretrained=not args.no_pretrained).to(device)
-    opt = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=0.9, weight_decay=args.wd)
+    if transformer:
+        model = TransformerFusionNet(nc, args.arch, pretrained=not args.no_pretrained).to(device)
+        opt = torch.optim.AdamW(model.param_groups(args.lr, args.wd))
+    else:
+        model = RGBDFusionNet(nc, mode=args.mode, pretrained=not args.no_pretrained).to(device)
+        opt = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=0.9, weight_decay=args.wd)
     # linear warm-up, then "poly" decay (standard for segmentation)
     lr_at = lambda it: (it + 1) / args.warmup if it < args.warmup else (1 - (it - args.warmup) / max(1, args.iters - args.warmup)) ** 0.9
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_at)
