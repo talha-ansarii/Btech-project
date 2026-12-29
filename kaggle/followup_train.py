@@ -1,4 +1,4 @@
-"""Kaggle script (GPU T4 x2, Internet on, inputs: the rgbx-data dataset and the output of rgbx-diversity-part9).
+"""Kaggle script (GPU T4 x2, Internet on, input: the rgbx-data dataset; the selected images are in splits/).
 Follow-up runs on NYUv2, 13 in total, 4,000 iterations each:
   1. cover-rgbd on the transformer network (as in network2_train.py) at 5% and 25%, seeds 0-4 (10 runs)
   2. kmeans at 5%, seeds 0-2, on the ResNet-34 network with the settings of Parts 1-9 (3 runs). These replace the
@@ -25,7 +25,7 @@ if not find('meta.json'):   # Kaggle may keep the uploaded zip as a zip
     for z in find('nyuv2_prepared.zip'):
         sh(f'unzip -q "{z}" -d /tmp/unz')
 DATA = os.path.dirname(find('meta.json')[0])
-SPLITS = os.path.dirname(find('probcover-dino_frac0.25_seed0.json')[0])
+SPLITS = f'{CODE}/splits'    # the same files as in the output of rgbx-diversity-part9
 n = [len(os.listdir(f'{DATA}/{s}/rgb')) for s in ('train', 'test')]
 print('DATA', DATA, n, 'SPLITS', SPLITS, flush=True)
 assert n == [795, 654] and all(os.path.exists(f'{SPLITS}/{m}_frac{f}_seed{s}.json') for m, f, s, _ in jobs)
