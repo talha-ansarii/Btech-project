@@ -101,3 +101,5 @@ The random 25% splits are nested in the existing 5% and 10% ones (make_splits.py
 * Main comparison: how much probcover-dino's lead over kmeans changes from 5% to 25%, per seed (paired t-test, n = 5).
   On the ResNet network it goes from +1.02 to -1.22. Then kmeans and probcover-dino against random at each budget (Holm, 4 tests).
 * cover-rgbd (10 runs) can follow when the GPU quota resets.
+* Result (2026-12-29): the change is -2.72 (p 0.003) on the transformer and -2.24 on ResNet, so the budget effect holds.
+  probcover-dino beats random at 5% (+2.73, p 0.002); kmeans' gain at 25% does not hold (+0.52, p 0.34). See network2/analysis.md.
