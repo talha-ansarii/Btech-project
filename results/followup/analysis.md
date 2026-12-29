@@ -21,7 +21,7 @@ Seeds 3-4 were already on Kaggle (15.96, 16.50). A repeat of the same seed moved
 | k-means − random, 5+10+25% average | +0.65 (p 0.24) | +0.59 (p 0.28) |
 | k-means − random, 5+10% average, seeds 0-2 only | +1.02 (p 0.006) | **+0.85 (p 0.12)** |
 | probcover-dino − k-means, 5% | +1.02 (p 0.006) | +1.22 (p 0.001) |
-| change of that lead from 5% to 25% | −2.24 (p 0.003) | −2.43 (p 0.002, 95% CI −3.44 to −1.43) |
+| change of that lead from 5% to 25% | −2.24 (p 0.003) | −2.43 (p 0.003, 95% CI −3.44 to −1.43) |
 | cover-rgbd − k-means, 5+10+25% average | | +0.83 (p 0.018, exploratory, uncorrected) |
 
 So k-means no longer looks significant on seeds 0-2. The "3 seeds mislead" example now rests on cover-rgbd alone
