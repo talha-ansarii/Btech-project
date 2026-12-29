@@ -1,5 +1,7 @@
 # Diversity Part 8: does depth help selection? (Kaggle T4 x2, 2026-12-27)
 
+> **Update 2026-12-29:** k-means at 5%, seeds 0-2, was rerun on Kaggle and replaces the Colab scores used below (5-seed mean 16.28, was 16.48). Current numbers: `../followup/analysis.md`.
+
 RGB-D, NYUv2 40 classes, 4000 iterations, final mIoU on the 654 test images, commit fbf1149. 7 of 7 runs finished.
 cover-rgb is cover-rgbd with the surface-normal (depth) features removed from the selection step. The segmentation model
 gets RGB-D input in both cases, so this tests depth for **choosing** images, not for segmenting them.

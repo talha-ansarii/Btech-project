@@ -1,5 +1,7 @@
 # Diversity Part 9: the 25% budget with 5 seeds, and ProbCover-DINO (Kaggle T4 x2, 2026-12-28)
 
+> **Update 2026-12-29:** k-means at 5%, seeds 0-2, was rerun on Kaggle and replaces the Colab scores used below (5-seed mean 16.28, was 16.48). Current numbers: `../followup/analysis.md`.
+
 RGB-D, NYUv2 40 classes, 199 labelled images, 4000 iterations, final mIoU on the 654 test images, commit edae9e6.
 11 of 11 runs finished. Seeds 0-2 of random, kmeans and cover-rgbd are from Part 3.
 

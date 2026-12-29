@@ -1,5 +1,7 @@
 # Second network on NYUv2 (Kaggle T4 x2, 2026-12-29)
 
+> **Update 2026-12-29:** k-means at 5%, seeds 0-2, was rerun on Kaggle and replaces the Colab scores used below (5-seed mean 16.28, was 16.48). Current numbers: `../followup/analysis.md`. That file also adds cover-rgbd on this network, which raises the Holm family from 4 to 6 tests (probcover-dino at 5%: Holm p 0.012).
+
 TransformerFusionNet (two PVTv2-B1 encoders, SegFormer decoder, AdamW; `train.py --arch pvt_v2_b1`), 4000 iterations,
 tested once at the end of each run, commit 3aa03c1. 30 of 30 runs finished (`results.csv`), seeds 0-4. Settings and the
 main comparison were fixed before any score was seen (`../diversity_plan.md`).

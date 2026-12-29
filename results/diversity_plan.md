@@ -110,3 +110,6 @@ The random 25% splits are nested in the existing 5% and 10% ones (make_splits.py
   the same Holm family as kmeans and probcover-dino (6 tests). The main comparison of the second network does not change.
 * kmeans at 5%, seeds 0-2, on ResNet-34 (3 runs). The new scores replace the Colab ones whatever they show, and every number
   that uses them is recomputed.
+
+* Result (2026-12-29, results/followup/analysis.md): k-means at 5% is now 16.28 (was 16.48), and it is no longer significant on seeds 0-2.
+  cover-rgbd on the transformer scores 22.80 (5%) and 36.74 (25%), not significantly above random (Holm p 0.44 and 0.95).

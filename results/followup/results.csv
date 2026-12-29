@@ -1,0 +1,14 @@
+run,mode,subset,n_labelled,seed,iters,mIoU,pixel_acc,mean_acc,minutes
+cover-rgbd5_rgbd_s0,rgbd,cover-rgbd_frac0.05_seed0,40,0,4000,22.6,57.41,31.75,43.4
+cover-rgbd25_rgbd_s1,rgbd,cover-rgbd_frac0.25_seed1,199,1,4000,36.59,68.3,48.54,36.0
+cover-rgbd5_rgbd_s2,rgbd,cover-rgbd_frac0.05_seed2,40,2,4000,24.11,60.32,34.59,43.1
+cover-rgbd25_rgbd_s3,rgbd,cover-rgbd_frac0.25_seed3,199,3,4000,37.01,67.99,49.12,35.7
+cover-rgbd5_rgbd_s4,rgbd,cover-rgbd_frac0.05_seed4,40,4,4000,21.54,57.6,30.42,42.9
+kmeans5_rgbd_s0,rgbd,kmeans_frac0.05_seed0,40,0,4000,16.31,50.69,24.83,35.8
+kmeans5_rgbd_s2,rgbd,kmeans_frac0.05_seed2,40,2,4000,16.57,50.87,24.33,30.6
+cover-rgbd25_rgbd_s0,rgbd,cover-rgbd_frac0.25_seed0,199,0,4000,36.76,68.17,49.03,39.5
+cover-rgbd5_rgbd_s1,rgbd,cover-rgbd_frac0.05_seed1,40,1,4000,23.04,59.34,33.1,45.4
+cover-rgbd25_rgbd_s2,rgbd,cover-rgbd_frac0.25_seed2,199,2,4000,36.84,68.55,48.97,37.2
+cover-rgbd5_rgbd_s3,rgbd,cover-rgbd_frac0.05_seed3,40,3,4000,22.69,58.13,32.34,45.3
+cover-rgbd25_rgbd_s4,rgbd,cover-rgbd_frac0.25_seed4,199,4,4000,36.52,68.55,47.8,36.6
+kmeans5_rgbd_s1,rgbd,kmeans_frac0.05_seed1,40,1,4000,16.08,51.11,24.39,35.6

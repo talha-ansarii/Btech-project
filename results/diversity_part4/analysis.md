@@ -1,5 +1,7 @@
 # Diversity Part 4: seeds 3-4 and ProbCover (Kaggle T4 x2, 2026-12-22)
 
+> **Update 2026-12-29:** k-means at 5%, seeds 0-2, was rerun on Kaggle and replaces the Colab scores used below (5-seed mean 16.28, was 16.48). Current numbers: `../followup/analysis.md`.
+
 > **Superseded (2026-12-27):** the pooled p values below treat the 5% and 10% runs of a seed as independent. Averaged per
 > seed they are 0.18 (vs random) and 0.06 (vs kmeans), not significant. See ../diversity_part7/analysis.md.
 
