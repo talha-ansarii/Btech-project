@@ -56,7 +56,7 @@ def main():
             with open(f) as fh:
                 idx = json.load(fh)["indices"]
             groups[(float(m[2]), m[1])].append(stats(H, idx, rare))
-    lines = ["| labels | method | seeds | classes present (of 40) | rare classes present (of 20) | class entropy | rare-class pixels (%) |",
+    lines = [f"| labels | method | seeds | classes present (of {meta['num_classes']}) | rare classes present (of 20) | class entropy | rare-class pixels (%) |",
              "|---|---|---|---|---|---|---|"]
     for (frac, method), v in sorted(groups.items()):
         a = np.array(v, np.float64)

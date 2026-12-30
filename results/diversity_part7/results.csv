@@ -1,0 +1,5 @@
+run,mode,subset,n_labelled,seed,iters,mIoU,pixel_acc,mean_acc,minutes
+probcover-dino5_rgbd_s3,rgbd,probcover-dino_frac0.05_seed3,40,3,4000,17.45,51.93,26.24,38.1
+probcover-dino10_rgbd_s3,rgbd,probcover-dino_frac0.10_seed3,80,3,4000,22.75,57.73,33.55,35.5
+probcover-dino5_rgbd_s4,rgbd,probcover-dino_frac0.05_seed4,40,4,4000,17.66,52.57,26.31,38.9
+probcover-dino10_rgbd_s4,rgbd,probcover-dino_frac0.10_seed4,80,4,4000,22.48,57.53,31.75,35.7

@@ -1,0 +1,12 @@
+run,mode,subset,n_labelled,seed,iters,mIoU,pixel_acc,mean_acc,minutes
+random25_rgbd_s3,rgbd,random_frac0.25_seed3,199,3,4000,28.38,62.11,39.1,33.2
+kmeans25_rgbd_s3,rgbd,kmeans_frac0.25_seed3,199,3,4000,28.49,61.98,38.69,32.7
+cover-rgbd25_rgbd_s3,rgbd,cover-rgbd_frac0.25_seed3,199,3,4000,28.92,61.84,40.79,33.0
+probcover-dino25_rgbd_s0,rgbd,probcover-dino_frac0.25_seed0,199,0,4000,27.14,61.65,38.24,33.4
+probcover-dino25_rgbd_s2,rgbd,probcover-dino_frac0.25_seed2,199,2,4000,28.32,61.82,39.1,33.4
+probcover-dino25_rgbd_s4,rgbd,probcover-dino_frac0.25_seed4,199,4,4000,27.93,61.59,38.68,24.7
+random25_rgbd_s4,rgbd,random_frac0.25_seed4,199,4,4000,27.65,61.67,38.32,33.3
+kmeans25_rgbd_s4,rgbd,kmeans_frac0.25_seed4,199,4,4000,29.21,62.11,40.27,33.4
+cover-rgbd25_rgbd_s4,rgbd,cover-rgbd_frac0.25_seed4,199,4,4000,29.72,63.3,40.57,33.7
+probcover-dino25_rgbd_s1,rgbd,probcover-dino_frac0.25_seed1,199,1,4000,28.72,63.45,39.26,32.7
+probcover-dino25_rgbd_s3,rgbd,probcover-dino_frac0.25_seed3,199,3,4000,28.06,62.51,39.07,33.4
