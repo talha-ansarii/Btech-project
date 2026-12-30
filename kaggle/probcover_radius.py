@@ -15,8 +15,6 @@ sh(f'cd {CODE} && pip -q install -r requirements.txt')
 NYU = os.path.dirname(glob.glob('/kaggle/input/**/nyuv2/meta.json', recursive=True)[0])
 sh('cd /tmp && unzip -q ' + glob.glob('/kaggle/input/**/sunrgbd_prepared.zip', recursive=True)[0])
 SUN, SUNC = '/tmp/sunrgbd', os.path.dirname(glob.glob('/kaggle/input/**/feats_dino.npz', recursive=True)[0])
-sh(f'python {CODE}/features_dino.py --data {NYU} --out /tmp/nyu/feats_dino.npz')
-sh(f'python {CODE}/complementarity.py --data {NYU} --split train --out /tmp/nyu/labelfree_train.npz')
 sys.path.insert(0, CODE)
 from analyze_splits import class_histograms
 from select_subsets import kmeans_labels, probcover, probcover_delta
@@ -25,15 +23,17 @@ def greedy(ball, k, seed):
     """Same greedy as select_subsets.probcover for a given set of balls; also counts picks that cover only themselves."""
     rng = np.random.default_rng(seed)
     n = len(ball); covered, free, chosen, alone = np.zeros(n, bool), np.ones(n, bool), [], 0
+    left = ball.sum(1)                                      # uncovered images in each ball, kept up to date
     for _ in range(k):
-        deg = ball[:, ~covered].sum(1).astype(float); deg[~free] = -1
+        deg = np.where(free, left, -1)
         m = deg.max()
         if m <= 0:
             rest = np.flatnonzero(free); more = rng.choice(rest, k - len(chosen), replace=False).tolist()
             return chosen + more, covered.mean(), alone + len(more)
         alone += m <= 1
         i = int(rng.choice(np.flatnonzero(deg == m)))
-        chosen.append(i); free[i] = False; covered |= ball[i]
+        chosen.append(i); free[i] = False
+        new = np.flatnonzero(ball[i] & ~covered); covered[new] = True; left = left - ball[:, new].sum(1)
     return chosen, covered.mean(), alone
 
 r = lambda v, d=3: round(float(v), d)
@@ -72,9 +72,11 @@ def study(name, x, H, K, budgets, ks):
 
 def hist(p):
     m = json.load(open(f'{p}/meta.json')); return class_histograms(p, m['num_classes'], m.get('ignore_index', 255))
-H = hist(NYU); print(H.shape, flush=True)
-study('nyuv2-dino', np.load('/tmp/nyu/feats_dino.npz')['feat'], H, 10, (40, 80, 199), (5, 10, 20, 40))
-study('nyuv2-imagenet', np.load('/tmp/nyu/labelfree_train.npz')['feat'], H, 40, (40, 80, 199), (5, 10, 20, 40))
 H = hist(SUN); print(H.shape, flush=True)
 study('sunrgbd-dino', np.load(f'{SUNC}/feats_dino.npz')['feat'], H, 19, (45, 224), (5, 10, 19, 37))
+sh(f'python {CODE}/features_dino.py --data {NYU} --out /tmp/nyu/feats_dino.npz')
+sh(f'python {CODE}/complementarity.py --data {NYU} --split train --out /tmp/nyu/labelfree_train.npz')
+H = hist(NYU); print(H.shape, flush=True)
+study('nyuv2-dino', np.load('/tmp/nyu/feats_dino.npz')['feat'], H, 10, (40, 80, 199), (5, 10, 20, 40))
+study('nyuv2-imagenet', np.load('/tmp/nyu/labelfree_train.npz')['feat_imagenet'], H, 40, (40, 80, 199), (5, 10, 20, 40))
 print(f'===== DONE in {(time.time() - T0) / 60:.0f} min =====')
